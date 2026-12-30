@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>抖音多账号自动发布台</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/theme.css?v=10700000">
+<script>
+  // 尽早设置主题，避免刷新时闪一下白/黑
+  (function () {
+    try {
+      var t = localStorage.getItem('dsh_theme') || 'dark';
+      if (t === 'system') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
+          ? 'light' : 'dark';
+      }
+      document.documentElement.setAttribute('data-theme', t === 'dark' ? '' : t);
+      document.documentElement.setAttribute('data-theme-pref', localStorage.getItem('dsh_theme') || 'dark');
+    } catch (e) {}
+  })();
+</script>
+
+<style>
+.qc-side{display:flex;gap:12px;margin-bottom:14px}
+.qc-side-sec{flex:1;background:#fff;border:1px solid #e6e8ec;border-radius:10px;padding:10px}
+.qc-side-head{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.qc-side-tip{font-size:12px;opacity:.6;margin:2px 0 8px}
+.qc-side-list{display:flex;flex-direction:column;gap:6px;max-height:230px;overflow:auto}
+.qc-side-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.qc-side-item:hover{background:rgba(0,0,0,.04)}
+.qc-side-item.on{border-color:#3b82f6;background:rgba(59,130,246,.08)}
+.qc-side-item img{width:26px;height:26px;border-radius:50%;object-fit:cover}
+.qc-side-item .nm{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qc-side-item .st{font-size:11px;opacity:.65}
+.qc-side-add{width:100%;margin-top:8px}
+.qc-big-page{margin-bottom:14px}
+.qc-big-small-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.qc-big-small-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #e6e8ec;border-radius:8px}
+.qc-big-small-item img{width:30px;height:30px;border-radius:50%;object-fit:cover}
+.qc-big-small-item .idx{width:22px;font-weight:700;opacity:.7}
+.qc-big-small-item .nm{flex:1}
+.qc-big-actions{display:flex;gap:8px;flex-wrap:wrap}
+.qc-block{border:1px solid #e6e8ec;border-radius:10px;padding:10px;margin-top:12px}
+.qc-block-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+</style>
+<style>
+.qc-rolebar{display:flex;gap:10px;margin:0 0 14px}
+.qc-rolebtn{display:flex;flex-direction:column;gap:2px;padding:10px 18px;
+  border-radius:10px;border:1px solid #e6e8ec;background:#fff;font-size:15px;
+  font-weight:600;cursor:pointer;line-height:1.25;color:#222}
+.qc-rolebtn span{font-size:12px;font-weight:400;opacity:.6}
+.qc-rolebtn.on{border-color:#3b82f6;background:rgba(59,130,246,.10);color:#1d4ed8}
+.qc-rolebtn:hover{border-color:#9db6f5}
+.qc-big-small-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.qc-big-small-item{display:flex;align-items:center;gap:10px;padding:8px 10px;
+  border:1px solid #e6e8ec;border-radius:8px}
+.qc-big-small-item img{width:30px;height:30px;border-radius:50%;object-fit:cover}
+.qc-big-small-item .idx{width:22px;font-weight:700;opacity:.7}
+.qc-big-small-item .nm{flex:1}
+.qc-big-actions{display:flex;gap:8px;flex-wrap:wrap}
+.qc-block{border:1px solid #e6e8ec;border-radius:10px;padding:10px;margin-top:12px}
+.qc-block-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">抖</div>
+      <div class="brand-text">
+        <h1>抖音多账号自动发布台</h1>
+        <p id="brandSub">DeepSeek 智能体 · 一句话调度全部账号</p>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <!-- 导航按钮外面包一层可横向滚动的容器：按钮多了也不会互相挤压/被盖住。
+           主题按钮留在滚动区**外面**，它需要固定能点到。 -->
+      <div class="nav-scroll" id="navScroll">
+        <button class="nav-btn is-active" data-view="chat">💬 智能体</button>
+        <!-- ★ 2026-11-04：账号库独立页面（放在智能体后面） -->
+        <button class="nav-btn" id="navAccounts" data-view="accounts">👥 账号库</button>
+        <button class="nav-btn" data-view="pickcart">🛒 选品车</button>
+        <button class="nav-btn" id="navReviews" data-view="reviews">📋 审核台<span class="nav-badge hidden" id="navReviewBadge">0</span></button>
+        <button class="nav-btn" data-view="qianchuan">💰 千川投放</button>
+        <!-- ★ 2026-11-17：工作台（放在千川投放后面，用户要求） -->
+        <button class="nav-btn" data-view="workbench">🧩 工作台</button>
+        <!-- ★ 五个页面收进「更多」（放在千川投放后面） -->
+        <div class="nav-more-wrap" id="navMoreWrap">
+          <button class="nav-btn nav-more-btn" id="navMore" type="button">⋯ 更多 ▾</button>
+          <div class="nav-more-menu hidden" id="navMoreMenu">
+            <button type="button" class="nav-more-item" data-view="video">🎬 AI 生成</button>
+            <button type="button" class="nav-more-item" data-view="console">🎛 控制台</button>
+            <button type="button" class="nav-more-item" data-view="picks">🔍 选品</button>
+            <button type="button" class="nav-more-item" data-view="pipeline">🎬 一键成片</button>
+            <button type="button" class="nav-more-item" data-view="fangpin">🎯 仿品</button>
+          </div>
+        </div>
+        <button class="nav-btn" data-view="settings">⚙ 设置</button>
+        <!-- ⚠ 「检查更新」**不能**带 .nav-btn：它没有 data-view，
+             带了会被 app.js 的导航处理器当成页面切换 -> switchView(undefined)
+             -> 所有 view 被隐藏 -> 整页变空白（用户报的就是这个）。
+             它只是个按钮，点击弹窗；绑定在 update.js 里，认 id，所以 id 不能改。 -->
+        <button class="top-act" id="btnTopUpdate" type="button"
+                title="检查有没有新版本（弹窗提示）">⬆ 检查更新</button>
+      </div>
+
+      <div class="theme-wrap">
+        <button class="theme-btn" id="btnTheme" title="切换主题">🎨 <span id="themeName">深色</span></button>
+        <div class="theme-menu hidden" id="themeMenu"></div>
+      </div>
+    </nav>
+
+    <div class="topbar-right">
+      <!-- 运行 / 停止运行：「停止运行」就在「运行」的**右边** -->
+      <button class="btn btn-run btn-sm" id="btnTopRun" type="button"
+              title="开始运行一键成片的全部任务（等于点「🚀 开始发布」）">▶ 运行</button>
+      <button class="btn btn-ghost btn-sm" id="btnTopStop" type="button"
+              title="停止所有正在运行的任务（不关浏览器；要连浏览器一起关请用右边的「强制停止」）">
+        ■ 停止运行
+      </button>
+      <!-- 本次任务的运行时间：本地每秒走字，不靠整页轮询 -->
+      <span class="pill pill-time" id="pillElapsed" title="本次任务已运行的时间">⏱ —</span>
+      <button class="btn btn-danger btn-sm" id="btnForceStop"
+              title="强制停止一切：取消所有任务 + 关闭所有浏览器窗口 + 清理残留进程（不会退出软件）">
+        ■ 强制停止
+      </button>
+      <span class="pill" id="pillRunning">运行中 0</span>
+      <span class="pill pill-ok" id="pillServer">服务正常</span>
+    </div>
+  </header>
+
+  <main class="views">
+
+    <!-- ==================== 智能体对话 ==================== -->
+    <section class="view view-chat is-active" id="viewChat">
+  <div class="login-alert hidden" id="cartAlert">
+          <div class="login-alert-head">
+            <span class="login-alert-icon">🛒</span>
+            <span id="cartAlertText">有发布号的购物车额度已用完</span>
+            <button class="login-alert-close" id="cartAlertX" title="暂时收起">✕</button>
+          </div>
+          <div class="login-alert-list" id="cartAlertList"></div>
+        </div>
+      <div class="login-alert hidden" id="loginAlert">
+          <div class="login-alert-head">
+            <span class="login-alert-icon">🔒</span>
+            <span id="loginAlertText">以下账号登录态已过期</span>
+            <button class="login-alert-close" id="btnLoginAlertClose" title="暂时收起">✕</button>
+          </div>
+          <div class="login-alert-list" id="loginAlertList"></div>
+        </div>
+
+        <div class="chat-wrap">
+        <div class="chat-scroll" id="chatScroll">
+          <div class="chat-inner" id="chatMessages"></div>
+        </div>
+
+        <div class="chat-input-zone">
+          <div class="attach-list" id="attachList"></div>
+
+          <div class="faq-bar">
+            <button class="faq-btn" id="btnFaq" title="常用问题：点一下就填进输入框">
+              💡 常用问题
+            </button>
+            <button class="faq-btn faq-btn-manage" id="btnFaqManage" title="把当前输入框的内容存成常用问题">
+              ＋ 存为常用问题
+            </button>
+          </div>
+          <div class="faq-panel hidden" id="faqPanel">
+            <div class="faq-head">
+              <span>常用问题</span>
+              <span class="faq-edit-hint" id="faqEditHint">点一下填进输入框</span>
+            </div>
+            <div class="faq-list" id="faqList"></div>
+          </div>
+
+          <div class="chat-box">
+            <button class="plus-btn" id="btnPlus" title="上传要发布的视频 / 图片 / 文字">＋</button>
+            <textarea id="chatInput" rows="1"
+              placeholder="说一句话，比如：随机挑 3 个账号把这个视频发了，标题和文案你自己想"></textarea>
+            <button class="send-btn" id="btnSend">发送</button>
+          </div>
+
+          <div class="chat-foot">
+            <div class="chat-hints" id="chatHints">
+              <span class="hint-chip" data-tpl="用库里的所有账号把这个作品发出去，标题文案你随机生成">全部账号发布</span>
+              <span class="hint-chip" data-tpl="随机挑 3 个账号发布刚上传的作品，标题文案你自己想">随机挑 3 个发</span>
+              <span class="hint-chip" data-tpl="用串行方式（一个发完再发下一个）把作品发到所有账号">串行发布</span>
+              <span class="hint-chip" data-tpl="看看库里现在有哪些账号，登录状态怎么样">查看账号</span>
+            </div>
+            <button class="btn btn-ghost btn-sm hidden" id="btnAgentStop">■ 停止生成</button>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="chatFileInput" multiple hidden>
+    </section>
+
+    <!-- ==================== AI 生成视频 ==================== -->
+    <section class="view view-video" id="viewVideo">
+      <div class="settings-wrap">
+        <div class="panel" id="ttsPanel"><div class="panel-head"><h2>🔊 口播语音（qwen3-tts-flash）</h2></div><div class="settings-body"><div class="field"><label>启用</label><label class="switchline"><input type="checkbox" id="ttsEnabled"><span>开启后：选品车分组填了「口播文案」且没选抖音号时，用这段文案合成语音，再和豆包视频合成</span></label></div><div class="field"><label>DashScope API Key</label><input type="password" id="ttsKey" placeholder="sk-xxxxxxxx（留空表示不修改）" autocomplete="off"><div class="field-tip">在 <a href="https://bailian.console.aliyun.com/" target="_blank">阿里云百炼</a> 创建，只存本机。约 0.8 元/万字符。</div></div><div class="two-col"><div class="field"><label>音色</label><select id="ttsVoice"></select><div class="field-tip">换音色后，之后生成的语音就用新音色</div></div><div class="field"><label>语言</label><select id="ttsLang"><option value="Chinese">中文</option><option value="English">英文</option><option value="Auto">自动</option></select></div></div><div class="two-col"><div class="field"><label>语速</label><input type="number" id="ttsRate" step="0.05" min="0.5" max="2" value="1"><div class="field-tip">1.0 = 原速；1.2 = 快 20%（FFmpeg 实现）</div></div><div class="field"><label>成品秒数</label><input type="number" id="ttsSecs" step="0.5" min="0" max="60" value="8"><div class="field-tip">0 = 不控长；填 8 = 语音与视频按 8 秒对齐</div></div></div><div class="field"><label>测试</label><button class="btn btn-ghost btn-sm" id="ttsTest" type="button">试听 / 测试</button><span class="field-tip" id="ttsHint"></span></div><div class="actions" style="border-top:none;margin-top:6px"><button class="btn btn-primary" id="ttsSave" type="button">保存设置</button></div></div></div>
+        
+
+        <div class="panel" id="linksPanel">
+          <div class="panel-head">
+            <h2>商品链接库</h2>
+            <span class="head-hint" id="linksCount">0 条</span>
+          </div>
+          <div class="settings-body">
+            <div class="field-tip">
+              选品抓到的商品链接都存这里（按销量选前 N 个时也会自动存）。点链接即可复制。<br>
+              想按关键词批量选品？直接跟智能体说：<strong>「用百应搜『女童装』，按销量取最火的前五个」</strong>
+            </div>
+            <div id="linksList" class="links-list"></div>
+            <div class="actions" style="border-top:none;margin-top:6px">
+              <button class="btn btn-ghost btn-sm" id="btnLinksRefresh">刷新</button>
+              <button class="btn btn-ghost btn-sm" id="btnLinksClear">清空链接库</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>③ 豆包网页版生成（不花 API 钱）</h2>
+            <span class="head-hint" id="doubaoHint">用豆包号登录网页版生成</span>
+          </div>
+          <div class="settings-body">
+            <div class="field">
+              <label>提示词 <span class="opt">豆包网页版按这个生成视频</span></label>
+              <textarea id="doubaoPrompt" rows="3" placeholder="例如：让画面里的女孩自然转身微笑，镜头缓慢推进"></textarea>
+            </div>
+            <div class="field">
+              <label>用哪个豆包号</label>
+              <select id="doubaoAccount"></select>
+            </div>
+            <div class="field">
+              <label>要传给豆包的图片 <span class="opt">一般 1 张就够；不选则纯文字生成</span></label>
+              <select id="doubaoImage"><option value="">（不用图片，纯文字）</option></select>
+            </div>
+            <div class="actions" style="border-top:none;margin-top:0">
+              <button class="btn btn-ghost" id="btnDoubaoProbe">探测页面</button>
+              <button class="btn btn-doubao" id="btnDoubaoGen">用豆包生成视频</button>
+            </div>
+            <div class="field-tip" id="doubaoResult">
+              用账号库里某个号登录 <strong>豆包网页版</strong>，把图片和提示词传上去，
+              生成完自动把视频下载进素材库，之后就能发布到抖音。<br>
+              这条路<strong>不用 API Key、不花接口钱</strong>，但慢一些（几分钟），
+              而且依赖豆包网页结构，成功率不如接口版。<br>
+              还没有豆包号？点控制台左上角的「＋ 豆包账号」登录一个。
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>① 从百应选品（可选）</h2>
+            <span class="head-hint">自动提取商品主图和商品链接</span>
+          </div>
+          <div class="settings-body">
+            <div class="field">
+              <label>商品链接 <span class="opt">最稳：直接把商品链接粘进来</span></label>
+              <input type="text" id="prodUrl" placeholder="https://... 商品链接">
+            </div>
+            <div class="field">
+              <label>或者按关键词在选品广场搜 <span class="opt">没给链接时用这个</span></label>
+              <input type="text" id="prodKeyword" placeholder="例如：小香风外套">
+            </div>
+            <div class="two-col">
+              <div class="field">
+                <label>用哪个账号登录百应</label>
+                <select id="prodAccount"></select>
+              </div>
+              <div class="field">
+                <label>最多下载几张主图</label>
+                <select id="prodImageLimit">
+                  <option value="1" selected>1 张（够用，生成视频推荐）</option>
+                  <option value="2">2 张（首帧 + 尾帧）</option>
+                  <option value="3">3 张</option>
+                  <option value="5">5 张</option>
+                  <option value="8">8 张</option>
+                </select>
+                <div class="field-tip">生成视频最多用 2 张（第一帧 / 最后一帧），所以 1~2 张通常就够了。</div>
+              </div>
+            </div>
+            <div class="actions" style="border-top:none;margin-top:0">
+              <button class="btn btn-ghost" id="btnProbeBuyin">探测页面</button>
+              <button class="btn btn-primary" id="btnExtractProduct">提取商品图</button>
+            </div>
+            <div class="field-tip" id="prodTip">
+              用<strong>百应号</strong>的登录态打开抖音电商百应（达人工作台），提取商品主图 + 商品链接。<br>
+              商品主图本身就是<strong>公网 CDN 地址</strong>，所以能直接喂给下面的 AI 生成视频 ——
+              Agnes 那种"图片必须公网可访问"的服务正好用得上。<br>
+              账号库里还没有百应号？点控制台左上角的「＋ 百应账号」登录一个。
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>② AI 生成视频</h2>
+            <span class="head-hint" id="ffmpegHint">ffmpeg：检测中…</span>
+          </div>
+          <div class="settings-body">
+
+            <div class="field">
+              <label>供应商 <span class="opt" id="providerNote"></span></label>
+              <select id="genProvider"></select>
+            </div>
+
+            <div class="field">
+              <label>提示词 <span class="opt">描述你想要的画面，越具体越好</span></label>
+              <textarea id="genPrompt" rows="4"
+                placeholder="例如：一只橘猫坐在窗台上看雨，镜头缓缓推近，暖色调，电影质感"></textarea>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label>时长 <span class="opt" id="durationNote"></span></label>
+                <select id="genDuration"></select>
+              </div>
+              <div class="field">
+                <label>画面比例</label>
+                <select id="genRatio">
+                  <option value="9:16">9:16 竖屏（抖音推荐）</option>
+                  <option value="16:9">16:9 横屏</option>
+                  <option value="1:1">1:1 方形</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>清晰度</label>
+              <select id="genResolution">
+                <option value="720p">720p（推荐）</option>
+                <option value="480p">480p（便宜快）</option>
+                <option value="1080p">1080p（更清晰，可能更贵）</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>参考图片 <span class="opt">可选。1 张＝首帧，2 张＝首帧＋尾帧；不选就是纯文字生成</span></label>
+              <div class="file-list" id="genImageList"></div>
+              <div class="recent-head" id="genImageHead">从素材库选（点一下加入，最多 2 张）：</div>
+              <div class="recent-list" id="genImagePick"></div>
+              <button class="btn btn-ghost btn-sm" id="btnGenUpload" style="margin-top:9px">＋ 上传新图片</button>
+              <input type="file" id="genFileInput" accept="image/*" multiple hidden>
+            </div>
+
+            <div class="actions" style="border-top:none;margin-top:0">
+              <button class="btn btn-ghost btn-lg" id="btnFfmpeg">下载 ffmpeg</button>
+              <button class="btn btn-primary btn-lg" id="btnGenerate">生成视频</button>
+            </div>
+
+            <div class="field-tip" id="genTip">
+              生成一般要 1~5 分钟，进度可以在「控制台 → 任务与日志」里看。<br>
+              生成的视频会直接存进素材库，可以马上用「控制台」或让智能体发布到抖音。
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>已生成的视频</h2>
+            <button class="btn btn-ghost btn-sm" id="btnRefreshGen">刷新</button>
+          </div>
+          <div class="settings-body">
+            <div class="file-list" id="genResultList"></div>
+            <div class="empty" id="genResultEmpty">还没有生成过视频</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>📚 素材库</h2>
+            <span class="head-hint" id="mediaCount">—</span>
+          </div>
+          <div class="settings-body">
+            <div class="media-toolbar">
+              <input type="search" id="mediaSearch" placeholder="搜文件名 / 备注 / 标签…">
+              <select id="mediaKind">
+                <option value="">全部类型</option>
+                <option value="video">视频</option>
+                <option value="image">图片</option>
+                <option value="text">文字</option>
+              </select>
+              <select id="mediaSort">
+                <option value="new">最新在前</option>
+                <option value="old">最旧在前</option>
+                <option value="size">按体积</option>
+                <option value="name">按名称</option>
+              </select>
+            </div>
+            <div class="media-tags" id="mediaTagBar"></div>
+            <div class="media-batch hidden" id="mediaBatchBar">
+              <span id="mediaBatchCount">已选 0 个</span>
+              <input type="text" id="mediaBatchTags" placeholder="标签，逗号分隔">
+              <button class="btn btn-ghost btn-sm" id="btnMediaTag">加标签</button>
+              <button class="btn btn-ghost btn-sm" id="btnMediaGroup">设分组</button>
+              <button class="btn btn-danger btn-sm" id="btnMediaDelete">删除</button>
+              <button class="btn btn-ghost btn-sm" id="btnMediaClear">清空选择</button>
+            </div>
+            <div class="media-grid" id="mediaGrid"></div>
+            <div class="empty" id="mediaEmpty">素材库还是空的。在「控制台」左下角 ＋ 上传，或用百应选品抓图。</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>✍️ 文案 / 标题模板库</h2>
+            <span class="head-hint" id="tplCount">—</span>
+          </div>
+          <div class="settings-body">
+            <div class="media-toolbar">
+              <select id="tplKind">
+                <option value="">全部类型</option>
+                <option value="title">标题</option>
+                <option value="caption">正文文案</option>
+                <option value="tag">话题标签</option>
+              </select>
+              <select id="tplCategory"><option value="">全部品类</option></select>
+              <button class="btn btn-ghost btn-sm" id="btnTplAdd">＋ 存为新模板</button>
+            </div>
+            <div class="tpl-list" id="tplList"></div>
+            <div class="field-tip">
+              模板里可以用 <code>{商品名}</code> <code>{卖点}</code> <code>{人群}</code> 这类占位符。
+              点一条会填进控制台的标题/文案框。也可以直接对智能体说「把这条存成童装品类的标题模板」。
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 控制台 ==================== -->
+<section class="view" id="viewAccounts" hidden>
+        <div class="acc-lib-head">
+          <h2>👥 账号库 <span class="badge" id="accLibCount">0</span></h2>
+          <div class="field-tip" id="accHealthLine" style="margin:4px 0 0">正在统计账号健康…</div>
+          <span class="muted">每个账号的角色 · 登录状态 · 今日额度 · 使用情况</span>
+          <button class="btn btn-ghost btn-sm" id="accLibRefresh" type="button">↻ 刷新</button>
+        </div>
+        <div class="acc-lib-tabs" id="accLibTabs">
+          <button class="role-tab is-active" data-role="">全部</button>
+          <button class="role-tab" data-role="publish">发布号</button>
+          <button class="role-tab" data-role="doubao">豆包号</button>
+          <button class="role-tab" data-role="buyin">百应号</button>
+          <button class="role-tab" data-role="douyin">抖音号</button>
+          <button class="role-tab" data-role="qianchuan">千川号</button>
+        </div>
+        <!-- 当前分类的标题 + 右上角「＋ 添加」 -->
+        <div class="acc-lib-bar">
+          <div class="acc-lib-bar-l">
+            <b id="accLibCatName">全部账号</b>
+            <span class="muted" id="accLibCatHint">选择上面的分类，再点右侧添加</span>
+          </div>
+          <button class="btn btn-primary btn-sm" id="accLibAdd" type="button">＋ 添加账号</button>
+        </div>
+        <div class="acc-lib-scroll" id="accLibScroll">
+          <div class="acc-lib-list" id="accLibGrid"></div>
+          <div class="acc-lib-empty" id="accLibEmpty">这个分类还没有账号 —— 点右上角「＋ 添加」</div>
+        </div>
+      </section>
+
+          <section class="view view-console" id="viewConsole">
+      <div class="layout">
+
+        <aside class="panel panel-accounts">
+          <div class="panel-head">
+            <h2>账号库 <span class="badge" id="accCount">0</span></h2>
+            <div class="add-acc">
+              <button class="btn btn-primary btn-sm" id="btnAddAccount" title="发布号：登录抖音创作者中心 creator.douyin.com，用来发布作品">＋ 发布</button>
+              <button class="btn btn-buyin btn-sm" id="btnAddBuyin" title="百应号：登录抖音电商百应 buyin.jinritemai.com，用来选品带货">＋ 百应</button>
+              <button class="btn btn-ghost btn-sm" id="btnMergeDup" title="把同一个号被记成多条的情况自动合并（角色取并集）">合并</button>
+              <button class="btn btn-doubao btn-sm" id="btnAddDoubao" title="豆包号：登录豆包网页版 www.doubao.com，用来生成视频">＋ 豆包</button>
+              <button class="btn btn-ghost btn-sm" id="btnAddDouyin" title="抖音号：登录抖音网页版 www.douyin.com/user/self，用来搜索别人的抖音号、看别人作品（仿品功能用）">＋ 抖音</button>
+          <button class="btn btn-ghost btn-sm" id="btnAddQianchuan" title="千川号：登录巨量千川 qianchuan.jinritemai.com，用于全域投放（扫码登录）">＋ 千川</button>
+            </div>
+          </div>
+
+          <div class="role-filter" id="roleFilter">
+            <button class="role-tab is-active" data-role="">全部</button>
+            <button class="role-tab" data-role="publish">发布号</button>
+            <button class="role-tab" data-role="buyin">百应号</button>
+            <button class="role-tab" data-role="douyin">抖音号</button>
+            <button class="role-tab" data-role="doubao">豆包号</button>
+        <button class="role-tab" data-role="qianchuan">千川号</button>
+          </div>
+
+          <div class="mode-switch" id="modeSwitch">
+            <label class="mode-opt is-active">
+              <input type="radio" name="pubmode" value="single" checked><span>单账号发布</span>
+            </label>
+            <label class="mode-opt">
+              <input type="radio" name="pubmode" value="multi"><span>多账号</span>
+            </label>
+          </div>
+
+          <div class="sched-switch" id="schedSwitch">
+            <label class="sched-opt is-active">
+              <input type="radio" name="sched" value="parallel" checked><span>并行（多窗口同发）</span>
+            </label>
+            <label class="sched-opt">
+              <input type="radio" name="sched" value="sequential"><span>串行（一个接一个）</span>
+            </label>
+          </div>
+
+          <div class="account-list" id="accountList"></div>
+          <div class="empty" id="accountEmpty">账号库还是空的<br>点「＋ 新增账号」扫码登录，登录一次以后就不用再登了</div>
+
+          <div class="panel-foot">
+            <span>已选 <b id="selCount">0</b> 个账号</span>
+            <button class="btn btn-ghost btn-sm" id="btnClearSel">清空选择</button>
+          </div>
+        </aside>
+
+        <section class="col-main">
+          <div class="panel panel-editor">
+            <div class="panel-head">
+              <h2>作品内容</h2>
+              <span class="head-hint" id="typeHint">视频作品：1 个视频文件</span>
+            </div>
+
+            <div class="type-tabs" id="typeTabs">
+              <button class="type-tab is-active" data-type="video">
+                <span class="tt-icon">🎬</span><span class="tt-name">视频</span>
+                <span class="tt-desc">1 个视频文件</span>
+              </button>
+              <button class="type-tab" data-type="image">
+                <span class="tt-icon">🖼</span><span class="tt-name">图文</span>
+                <span class="tt-desc">1~30 张图片 + 文字</span>
+              </button>
+              <button class="type-tab" data-type="text">
+                <span class="tt-icon">📝</span><span class="tt-name">文字</span>
+                <span class="tt-desc">长文字（建议配图）</span>
+              </button>
+            </div>
+
+            <div class="dropzone" id="dropzone">
+              <input type="file" id="fileInput" multiple hidden>
+              <div class="dz-icon">⬆</div>
+              <div class="dz-text" id="dzText"><b>点击选择文件</b>，或把文件拖到这里</div>
+              <div class="dz-hint" id="dzHint">视频 mp4/mov · 图片 jpg/png/webp · 文本 txt/md（文本会自动填进正文）</div>
+            </div>
+
+            <div class="file-list" id="fileList"></div>
+            <div class="upload-bar hidden" id="uploadBar"><i id="uploadBarInner"></i></div>
+
+            <div class="recent hidden" id="recentWrap">
+              <div class="recent-head">最近上传（点击可复用）</div>
+              <div class="recent-list" id="recentList"></div>
+            </div>
+
+            <div class="ai-copy-bar">
+              <button class="btn btn-primary btn-sm" id="btnAiCopy"
+                      title="根据素材标签、购物车商品标题、模板库风格，让 AI 写一套标题+描述+话题标签">
+                ✨ AI 写标题文案标签
+              </button>
+              <input type="text" id="aiCopyHint"
+                     placeholder="补充要求（可选），如：突出加绒保暖、面向宝妈">
+              <label class="ai-analyze" title="先用视觉模型看几帧画面，标题文案会更贴合视频内容（多等十几秒）">
+                <input type="checkbox" id="aiAnalyzeVideo" checked> 先看视频画面
+              </label>
+              <span class="field-tip" id="aiCopyStatus"></span>
+            </div>
+
+            <div class="field">
+              <label>作品标题 <span class="opt">可选，最多 30 字</span></label>
+              <input type="text" id="titleInput" maxlength="60" placeholder="不填也行">
+            </div>
+
+            <div class="field">
+              <label><span id="captionLabel">作品描述</span> <span class="counter" id="captionCounter">0 字</span></label>
+              <textarea id="captionInput" rows="6" placeholder="想说的话…换行、emoji 都支持；也可以上传 .txt 自动填入"></textarea>
+            </div>
+
+            <div class="field">
+              <label>话题标签 <span class="opt">回车添加，发布时自动转成抖音话题</span></label>
+              <div class="tag-box" id="tagBox">
+                <input type="text" id="tagInput" placeholder="输入话题后按回车，如：旅行">
+              </div>
+              <div class="tag-tips" id="tagQuick"></div>
+            </div>
+
+            <div class="field">
+              <label>购物车商品链接 <span class="opt">可选。填了就自动给作品挂上这个商品</span></label>
+              <input type="text" id="cartInput" placeholder="https://... 商品链接（留空＝不挂购物车）">
+              <div class="field-tip">链接可以从「🎬 AI 生成 → 从百应选品」里提取，也可以手工粘贴。</div>
+            </div>
+
+            <div class="field">
+              <label>封面 <span class="opt">可选。不设的话抖音会自己抽帧，经常抽到糊的</span></label>
+              <div class="cover-bar">
+                <button class="btn btn-ghost btn-sm" id="btnCoverPick"
+                        title="从视频里抽 7 帧，自动挑最清晰的一张">🎬 抽帧选封面</button>
+                <button class="btn btn-ghost btn-sm" id="btnCoverUpload"
+                        title="用你自己准备好的一张图当封面">📁 上传封面图</button>
+                <button class="btn btn-ghost btn-sm" id="btnCoverFromMedia"
+                        title="直接用素材库里已有的图片">🖼 从素材库选</button>
+                <input type="file" id="coverFile" accept="image/*" hidden>
+                <span class="field-tip" id="coverStatus">三种都行：抽帧 / 上传图 / 素材库选</span>
+              </div>
+              <div class="cover-panel hidden" id="coverPanel">
+                <div class="cover-list" id="coverList"></div>
+                <div class="cover-actions">
+                  <button class="btn btn-ghost btn-sm" id="btnCoverAuto">✨ 自动挑最清晰的一张</button>
+                  <button class="btn btn-ghost btn-sm" id="btnCoverClear">清除封面</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ==================== 背景音乐 ==================== -->
+            <div class="field" data-music-box id="musicBox">
+              <label>背景音乐 <span class="opt">可选。发布时抖音会把音乐加到作品上</span></label>
+              <select id="musicMode" data-music-mode></select>
+
+              <div class="music-row hidden" data-music-when="hot">
+                <div class="field-tip" data-music-hot-tip></div>
+              </div>
+
+              <div class="music-row hidden" data-music-when="search">
+                <input type="text" id="musicKeyword"
+                       placeholder="歌名或歌手，如：起风了">
+                <div class="field-tip">发布时去音乐库搜这个名字，用搜到的第一首。</div>
+              </div>
+
+              <div class="music-row hidden" data-music-when="upload">
+                <div class="music-bar">
+                  <button class="btn btn-ghost btn-sm" id="btnMusicPick">🎵 选择音乐文件</button>
+                  <input type="file" id="musicFile" hidden>
+                  <span class="field-tip" id="musicStatus">还没选文件</span>
+                </div>
+                <div class="field-tip">支持 mp3 / wav / m4a / aac / flac / ogg，最大 50 MB。</div>
+              </div>
+
+              <div class="field-tip">留空就是不配音乐，抖音会给个默认的。</div>
+            </div>
+
+            <div class="preview">
+              <div class="preview-head">发布预览 <span id="previewType"></span></div>
+              <div class="preview-body" id="previewBody">还没有内容</div>
+            </div>
+
+            <div class="actions">
+              <button class="btn btn-primary btn-lg" id="btnPublish">发布</button>
+            </div>
+          </div>
+
+          <div class="panel panel-jobs">
+            <div class="panel-head">
+              <h2>任务与日志</h2>
+              <button class="btn btn-ghost btn-sm" id="btnClearJobs">清空已结束</button>
+            </div>
+            <div class="job-list" id="jobList"></div>
+            <div class="empty" id="jobEmpty">还没有任务</div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ==================== 选品 ==================== -->
+    <section class="view view-picks" id="viewPicks">
+      <div class="settings-wrap">
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>🔍 选品</h2>
+            <button class="btn btn-ghost btn-sm" id="btnPickSchedule" title="设置每天定时自动抓取">⚙ 定时</button>
+          </div>
+          <div class="settings-body">
+
+            <!-- 来源：关键词 / 抖音号（需求2） -->
+            <div class="pick-kind" id="pickKindTabs">
+              <button type="button" class="pick-kind-btn on" data-kind="keyword">
+                🔍 按关键词
+              </button>
+              <button type="button" class="pick-kind-btn" data-kind="douyin">
+                📱 按抖音号
+              </button>
+              <span class="pick-kind-tip" id="pickKindTip">
+                用百应号按品类搜热销商品
+              </span>
+            </div>
+
+            <!-- 抓取条（关键词模式） -->
+            <div class="pick-bar" id="pickBarKeyword">
+              <input type="text" id="pickPrompt" placeholder="输入要选的品类，如：女童秋装">
+              <select id="pickAccount" title="用哪个百应号去抓"></select>
+              <!-- 抓多少个：可以直接填数字（1~200），也可以点右边小箭头选常用值。
+                   用 input + datalist 而不是 select —— 用户要求「可以自己填写」。
+
+                   ⚠ 这里刻意用 type="text" 而不是 type="number"：
+                   number 输入框在用户填了「abc」这类东西时，浏览器会把 value
+                   **悄悄清成空串**，前端就分不清"没填"和"填错了" ——
+                   结果是静默按默认值抓，用户完全不知道。
+                   用 text 就能原样拿到非法内容、明确提示、并且不发请求。 -->
+              <input type="text" id="pickTop" class="pick-top" value="20"
+                     inputmode="numeric" maxlength="3" list="pickTopList"
+                     autocomplete="off"
+                     title="抓多少个（1~200，可以直接填）">
+              <datalist id="pickTopList">
+                <option value="10"></option>
+                <option value="20"></option>
+                <option value="30"></option>
+                <option value="50"></option>
+                <option value="100"></option>
+              </datalist>
+              <button class="btn btn-primary" id="btnPickRun">🔍 抓取热销商品</button>
+            </div>
+
+            <!-- 抓取条（抖音号模式） -->
+            <div class="pick-bar" id="pickBarDouyin" style="display:none">
+              <input type="text" id="pickTarget" placeholder="目标抖音号（抖音号或主页链接）">
+              <select id="pickDouyinAcc" title="用哪个抖音号去操作"></select>
+              <input type="text" id="pickDouyinTop" class="pick-top" value="10"
+                     inputmode="numeric" maxlength="3"
+                     title="要抓多少个商品（1~50）">
+              <button class="btn btn-primary" id="btnPickRunDouyin">📱 按抖音号抓商品</button>
+            </div>
+
+            <!-- 排序方式（都不勾 = 按页面默认顺序抓，相当于随机） -->
+            <div class="pick-sort">
+              <span class="pick-sort-label">排序方式</span>
+              <div class="pick-sort-opts" id="pickSortOpts">
+                <label class="pick-sort-opt"><input type="checkbox" class="pick-sort-cb"
+                  value="sales" data-label="销量"><span>销量</span></label>
+                <label class="pick-sort-opt"><input type="checkbox" class="pick-sort-cb"
+                  value="commission" data-label="佣金率"><span>佣金率</span></label>
+                <label class="pick-sort-opt"><input type="checkbox" class="pick-sort-cb"
+                  value="price" data-label="售价"><span>售价</span></label>
+                <label class="pick-sort-opt"><input type="checkbox" class="pick-sort-cb"
+                  value="creators" data-label="月带货达人数"><span>月带货达人数</span></label>
+              </div>
+              <span class="pick-sort-note" id="pickSortNote"></span>
+            </div>
+
+            <!-- 定时设置（默认折叠） -->
+            <div class="pick-sched hidden" id="pickScheduleBox">
+              <div class="pick-sched-row">
+                <label class="pick-switch" for="pickSchedEnabled">
+                  <input type="checkbox" id="pickSchedEnabled">
+                  <span>每天自动抓取</span>
+                </label>
+                <input type="time" id="pickSchedTime" value="08:30" title="每天几点抓">
+                <button class="btn btn-primary btn-sm" id="btnPickSchedSave">保存</button>
+              </div>
+              <div class="field-tip">
+                开启后<strong>即使不打开本软件</strong>，到点也会自动抓取（用 Windows 计划任务），
+                下次打开软件直接看最新结果。
+              </div>
+              <div class="field-tip" id="pickSchedLast">上次抓取：—</div>
+            </div>
+
+            <!-- 抓取进度 -->
+            <div class="pick-progress hidden" id="pickProgress">
+              <div class="pick-track"><i id="pickBarFill"></i></div>
+              <span class="pick-progress-text" id="pickProgressText">抓取中…</span>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>热销商品</h2>
+            <span class="head-hint" id="pickMeta"></span>
+          </div>
+          <div class="settings-body">
+            <div class="pick-sets" id="pickSets"></div>
+            <!-- 结果区自己带一条竖向滚动条：商品多的时候不用把整页拉得特别长，
+                 也不会出现「超出部分看不到、又滚不动」的情况。
+                 高度用 max-height 卡住（见 theme.css 的 .pick-scroll）。 -->
+            <div class="pick-scroll" id="pickScroll">
+              <div class="pick-grid" id="pickGrid"></div>
+              <div class="empty" id="pickEmpty">还没有抓取结果 —— 输入品类后点「抓取热销商品」，或开启定时抓取</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== 一键成片 ==================== -->
+    <section class="view view-pipeline" id="viewPipeline">
+      <div class="settings-wrap">
+
+        <!-- 面板 1：填参数 -->
+        <div class="panel">
+          <div class="panel-head">
+            <h2>🎬 一键成片</h2>
+            <span class="head-hint">商品链接 → 百应截图 → 豆包生成 → 自动发布</span>
+          </div>
+          <div class="settings-body">
+
+            <!-- ============================================================
+                 分组：一组 = 一次完整的「截图 → 生成 → 发布」
+                 **链接和购物车是每组各自的**（每组可以发不同的商品、各自决定挂不挂车）
+                 每组三个账号不能和别的组重复（下面的下拉会自动去掉别组选过的）
+                 提示词和标签也是每组各自的
+                 ============================================================ -->
+            <div class="pipe-groups-head">
+              <span>下面每一组会<strong>同时</strong>跑一遍完整流程</span>
+              <span class="pipe-groups-count" id="pipeGroupCount"></span>
+            </div>
+            <div class="pipe-opt-box" id="pipeDescBox">
+          <label class="pipe-opt-chk"><input type="checkbox" id="pipeUseDesc">
+            <b>输入作品简介文案</b>（从 data/仿品文案.txt 随机抽一条，填进「作品描述」）</label>
+        </div>
+        <style>
+          /* 每组设置区：两列网格，不拥挤 */
+          .pipe-gset {
+            margin-top: 14px; padding: 14px 16px 6px;
+            border: 1px solid rgba(120,140,180,.22);
+            border-radius: 10px;
+            background: rgba(120,140,180,.05);
+          }
+          .pipe-gset-title {
+            font-weight: 600; font-size: 13px; margin-bottom: 10px;
+            opacity: .9;
+          }
+          .pipe-gset-title .opt { font-weight: 400; opacity: .6; margin-left: 8px; }
+          .pipe-gset-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(260px, 1fr));
+            gap: 12px 22px;
+          }
+          @media (max-width: 900px) {
+            .pipe-gset-grid { grid-template-columns: 1fr; }
+          }
+          .pipe-gset-grid .field { min-width: 0; }
+          .pipe-gset-grid .field > label {
+            display: block; margin-bottom: 5px; font-size: 12px; opacity: .85;
+          }
+          .pipe-gset-grid input[type=text],
+          .pipe-gset-grid input[type=number],
+          .pipe-gset-grid select { width: 100%; box-sizing: border-box; }
+          .pipe-gset-ff { grid-column: 1 / -1; }
+
+          /* 用户要求：顶部这些和每组下方的设置**重复了**，直接隐藏收起，
+             只保留每组自己的设置（逻辑上仍作为兜底，不影响功能）。 */
+          #pipeDescBox, #pipeVidBox, #pipeDurBox, #pipeShortBox,
+          #pipeOptBox, .pipe-top-settings { display: none !important; }
+        </style>
+        <div class="pipe-opt-box" id="pipeVidBox">
+          <label class="pipe-opt-chk" style="flex:1;min-width:280px">
+            <b>豆包生成视频秒数</b>（4~15，留空=豆包默认）
+            <input type="number" id="pipeVidSec" min="4" max="15" step="1"
+                   class="pipe-opt-link" placeholder="例如 8"
+                   style="margin-left:8px">
+          </label>
+        </div>
+        <div class="pipe-opt-box" id="pipeDurBox">
+          <label class="pipe-opt-chk"><input type="checkbox" id="pipeUseDur">
+            <b>指定视频时长</b>（勾了才生效）</label>
+          <label class="pipe-opt-chk" style="flex:1;min-width:240px">
+            成品时长（秒，1~60，可填小数）
+            <input type="number" id="pipeDurSec" min="1" max="60" step="0.5"
+                   class="pipe-opt-link" placeholder="例如 8"
+                   style="margin-left:8px" disabled>
+          </label>
+        </div>
+        <div class="pipe-opt-box" id="pipeShortBox">
+          <label class="pipe-opt-chk" style="flex:1;min-width:280px">商品短标题（最多 10 字，留空=AI 自动生成）
+            <input type="text" id="pipeShortTitle" class="pipe-opt-link" maxlength="10"
+                   placeholder="例如：韩版宽松连帽棉服" style="margin-left:8px">
+          </label>
+        </div>
+        <div class="pipe-groups" id="pipeGroups"></div>
+
+            <!-- 提示（校验不过时显示在这里，比 toast 好找） -->
+            <div class="pipe-hint hidden" id="pipeHint"></div>
+
+            <!-- 发布 -->
+            <div class="pipe-actions">
+              <button class="btn btn-ghost" id="btnPipeAddGroup"
+                      title="再加一组账号，多窗口同时发布">＋ 再加一组（多窗口同时发）</button>
+              <label class="pipe-opt-chk" style="margin-right:10px"><input type="checkbox" id="pipeReviewMode" checked> 人工审核（做完先存审核台）</label>
+              <button class="btn btn-primary btn-lg" id="btnPipeGo">🚀 开始发布</button>
+              <button class="btn btn-danger btn-sm hidden" id="btnPipeStop">■ 停止</button>
+            </div>
+
+            <div class="pipe-progress hidden" id="pipeProgressWrap">
+              <div class="pipe-track"><i id="pipeProgressBar"></i></div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 面板 2：运行日志（可能有多个任务同时在跑，按任务分组显示） -->
+        <div class="panel">
+          <div class="panel-head">
+            <h2>运行日志</h2>
+            <span class="pipe-state hidden" id="pipeStatus"></span>
+          </div>
+          <div class="settings-body">
+            <div class="pipe-logs" id="pipeLogs"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+<!-- ================= 千川投放（独立功能） ================= -->
+
+    <section class="view view-qianchuan" id="viewQianchuan">
+      <div class="settings-wrap">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>💰 千川投放</h2>
+            <span class="head-hint">一个分组 = 一个千川号 + 一个目标千川号（申请权限 / 建计划都按目标号来）</span>
+          </div>
+          <div class="settings-body">
+            <div class="qc-grid" id="qcGroupGrid"></div>
+            <div class="qc-empty-tip" id="qcEmptyTip">还没有分组 —— 点上面的虚线卡片新建一个</div>
+
+            <details class="qc-rec-panel" id="qcRecPanel">
+              <summary>🎬 演示录制（授权流程点不对时，用这个：我录一遍给你）</summary>
+              <div class="qc-rec-body">
+                <div class="qc-rec-row">
+                  <label class="qc-fld" style="min-width:200px">千川号
+                    <select id="qcRecAcc"></select>
+                  </label>
+                  <button class="btn btn-primary btn-sm" id="qcRecStart" type="button">● 开始录制</button>
+                  <button class="btn btn-ghost btn-sm" id="qcRecStop" type="button">■ 结束并保存</button>
+                  <button class="btn btn-ghost btn-sm" id="qcRecReplay" type="button">▶ 回放试试</button>
+                  <span class="qc-hint" id="qcRecStatus">空闲</span>
+                </div>
+                <div class="qc-hint" id="qcRecTip">
+                  点「开始录制」→ 会弹出一个千川窗口 → 你在里面亲手点一遍：
+                  右上角头像 → 投放授权 → 左侧「抖音号授权」→ 添加抖音号 →
+                  填抖音号/合作码 → 合作达人 → 180天 → 同意 → 确定。
+                  点完回到这里点「结束并保存」，步骤会存到 data/qc_steps.json，我按你的真实步骤改。
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 千川：新建/编辑分组弹窗 -->
+    <div class="qc-modal hidden" id="qcModal">
+      <div class="qc-modal-box">
+        <div class="qc-modal-head">
+          <b id="qcModalTitle">新建分组</b>
+          <button class="qc-modal-x" id="qcModalX" type="button">✕</button>
+        </div>
+        <div class="qc-modal-body">
+          <label class="qc-fld">分组名称（可留空，默认用千川号名字）
+            <input type="text" id="qcGroupName" placeholder="例如：女装-高听百货">
+          </label>
+          <label class="qc-fld">千川号
+            <select id="qcAccSel"></select>
+          </label>
+          <div class="qc-fld-row">
+            <label class="qc-fld">净成交ROI
+              <input type="number" id="qcRoi" min="0" step="0.01" placeholder="99">
+            </label>
+            <label class="qc-fld">日预算(元)
+              <input type="number" id="qcBudget" min="0" step="1" placeholder="300">
+            </label>
+            <label class="qc-fld">投放数量(个商品)
+              <input type="number" id="qcGroupCount" min="1" max="50" step="1" value="1">
+            </label>
+          </div>
+
+          <div class="qc-fld">
+            <span>目标千川号（昵称 + 抖音号）</span>
+            <div class="qc-target-input">
+              <input type="text" id="qcTargetNick" placeholder="目标千川号昵称">
+              <input type="text" id="qcTargetDy" placeholder="抖音号">
+              <button class="btn btn-ghost btn-sm" id="qcTargetAdd" type="button">＋ 存入目标库</button>
+            </div>
+
+            <!-- 授权：抖音号 + 达人合作码（授权时间默认 60 天）-->
+            <div class="qc-target-input" style="margin-top:8px">
+              <input type="text" id="qcAuthDy" placeholder="要授权的抖音号">
+              <input type="text" id="qcAuthCode" placeholder="达人合作码">
+              <button class="btn btn-primary btn-sm" id="qcAuthGo" type="button">授权</button>
+            </div>
+            <div class="qc-hint" id="qcAuthTip">
+              没授权会搜不到这个抖音号 —— 在这里输入抖音号 + 达人合作码，点「授权」自动去千川授权（默认 180 天），成功后自动记入目标投放号库
+            </div>
+            <div class="qc-target-list" id="qcTargetList"></div>
+            <div class="qc-hint">点一下上面的标签 = 填入；目标千川号用于「申请权限 / 建计划」</div>
+          </div>
+
+          <div class="qc-hint" id="qcModalErr"></div>
+        </div>
+        <div class="qc-modal-foot">
+          <button class="btn btn-ghost" id="qcModalCancel" type="button">取消</button>
+          <button class="btn btn-primary" id="qcModalOk" type="button">确定</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="view view-settings" id="viewSettings">
+      <div class="settings-wrap">
+        <div class="panel">
+          <div class="panel-head"><h2>DeepSeek 智能体设置</h2></div>
+          <div class="settings-body">
+            <div class="field">
+              <label>API Key <span class="opt" id="keyState">未配置</span></label>
+              <input type="password" id="setApiKey" placeholder="sk-xxxxxxxx（留空表示不修改）" autocomplete="off">
+              <div class="field-tip">在 <a href="https://platform.deepseek.com/api_keys" target="_blank">platform.deepseek.com</a> 申请。Key 只保存在本机 data/settings.json，不会上传到任何地方。</div>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label>接口地址</label>
+                <input type="text" id="setBaseUrl" placeholder="https://api.deepseek.com">
+              </div>
+              <div class="field">
+                <label>模型</label>
+                <input type="text" id="setModel" placeholder="deepseek-chat">
+              </div>
+            </div>
+
+            <div class="field">
+              <label>默认发布调度方式</label>
+              <select id="setMode">
+                <option value="parallel">并行 —— 多账号同时开多个窗口一起发</option>
+                <option value="sequential">串行 —— 一个账号发完，下一个接着发</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>智能体附加要求 <span class="opt">可选</span></label>
+              <textarea id="setPrompt" rows="4" placeholder="例如：标题一律 20 字以内，正文结尾都加一句「评论区聊聊」，标签固定带 #日常"></textarea>
+            </div>
+
+            <div class="actions" style="border-top:none;margin-top:0">
+              <button class="btn btn-primary btn-lg" id="btnSaveSettings">保存设置</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="qcApiPanel">
+          <div class="panel-head">
+            <h2>千川 API（巨量引擎开放平台）</h2>
+            <span class="field-tip">不填也能用（走浏览器自动化）；填了就能用 API 投放，更快更稳</span>
+          </div>
+          <div class="settings-body">
+            <div class="two-col">
+              <div class="field">
+                <label>AppID</label>
+                <input type="text" id="setOeAppId" placeholder="开放平台 → 我的应用 → AppID" autocomplete="off">
+              </div>
+              <div class="field">
+                <label>Secret <span class="opt" id="oeSecretState">未配置</span></label>
+                <input type="password" id="setOeSecret" placeholder="留空表示不修改" autocomplete="off">
+              </div>
+            </div>
+            <div class="two-col">
+              <div class="field">
+                <label>广告主 ID（千川账户 ID）</label>
+                <input type="text" id="setOeAdvId" placeholder="例如 1835502789901515">
+              </div>
+              <div class="field">
+                <label>授权码 code <span class="opt">可选</span></label>
+                <input type="text" id="setOeAuthCode" placeholder="授权回调里的 code（换过 Token 后可不填）" autocomplete="off">
+              </div>
+            </div>
+            <div class="actions" style="border-top:none;margin-top:0">
+              <button class="btn btn-primary" id="btnOeTest">🔌 测试连接</button>
+              <span class="field-tip" id="oeTestResult"></span>
+            </div>
+            <div class="field-tip">
+              获取位置：<a href="https://open.oceanengine.com/" target="_blank">open.oceanengine.com</a>
+              → 控制台 → 我的应用 → 基础信息（AppID / Secret）；
+              授权链接在「授权管理」；广告主 ID 在千川后台右上角「ID：…」。
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>AI 视频生成设置</h2></div>
+          <div class="settings-body">
+            <div class="field">
+              <label>默认供应商</label>
+              <select id="setVideoProvider">
+                <option value="">（未选择）</option>
+                <option value="agnes">Agnes AI · Agnes Video 2.5</option>
+                <option value="ark">火山方舟 · 豆包 Seedance（支持本地图片直传）</option>
+                <option value="dashscope">阿里云百炼 · 通义万相（图片需公网地址）</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>Agnes AI API Key <span class="opt" id="agnesKeyState">未配置</span></label>
+              <input type="password" id="setAgnesKey" placeholder="留空表示不修改" autocomplete="off">
+              <div class="field-tip">在 <a href="https://platform.agnes-ai.com" target="_blank">platform.agnes-ai.com</a> 申请。支持首尾帧和多模态参考，但<strong>图片必须是公网地址</strong>（百应商品图正好是）。</div>
+            </div>
+            <div class="two-col">
+              <div class="field"><label>Agnes 接口地址</label><input type="text" id="setAgnesBase"></div>
+              <div class="field"><label>Agnes 模型</label><input type="text" id="setAgnesModel"></div>
+            </div>
+
+            <div class="field">
+              <label>火山方舟 API Key <span class="opt" id="arkKeyState">未配置</span></label>
+              <input type="password" id="setArkKey" placeholder="留空表示不修改" autocomplete="off">
+              <div class="field-tip">在火山引擎控制台开通「方舟」后获取。看不到画面时先检查模型名是否已开通。</div>
+            </div>
+            <div class="two-col">
+              <div class="field"><label>方舟接口地址</label><input type="text" id="setArkBase"></div>
+              <div class="field"><label>方舟模型名</label><input type="text" id="setArkModel"></div>
+              <div class="field">
+                <label>视觉模型 <span class="opt">用来"看懂"视频画面再写文案</span></label>
+                <input type="text" id="setVisionModel" placeholder="doubao-1.5-vision-pro-32k">
+                <div class="field-tip">
+                  复用上面那个方舟 Key。填方舟控制台上<strong>真实存在</strong>的视觉模型名；
+                  填错也不影响发布，只是退回用素材标签写文案（日志里会说明原因）。
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>阿里云百炼 API Key <span class="opt" id="dsKeyState">未配置</span></label>
+              <input type="password" id="setDsKey" placeholder="留空表示不修改" autocomplete="off">
+              <div class="field-tip">百炼的图生视频要求图片是<strong>公网可访问的地址</strong>，本地图片会明确报错，建议用火山方舟。</div>
+            </div>
+            <div class="two-col">
+              <div class="field"><label>百炼接口地址</label><input type="text" id="setDsBase"></div>
+              <div class="field"><label>图生视频模型</label><input type="text" id="setDsI2V"></div>
+            </div>
+
+            <div class="actions" style="border-top:none;margin-top:0">
+              <button class="btn btn-primary btn-lg" id="btnSaveVideoSettings">保存视频设置</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>版本与更新</h2>
+            <span class="head-hint" id="versionHint">v-</span>
+          </div>
+          <div class="settings-body">
+            <div class="two-col">
+              <div class="field">
+                <label>更新通道</label>
+                <select id="updateChannel">
+                  <option value="stable">稳定版</option>
+                </select>
+                <div class="field-tip" id="maintainerTip" style="display:none">
+                  测试版通道仅维护者可见 · 先在这里验证，确认没问题再推稳定版
+                </div>
+              </div>
+              <div class="field">
+                <label>&nbsp;</label>
+                <button class="btn btn-primary" id="btnCheckUpdate">检查更新</button>
+              </div>
+            </div>
+
+            <!-- 更新进度：检查到新版后在这里下载、显示进度、再点「立即更新」 -->
+            <div class="upd-box" id="updBox" style="display:none">
+              <div class="upd-line">
+                <span class="upd-title" id="updTitle">发现新版本</span>
+                <span class="upd-pct" id="updPct">0%</span>
+              </div>
+              <div class="upd-bar"><i id="updFill" style="width:0%"></i></div>
+              <div class="upd-msg" id="updMsg"></div>
+              <div class="upd-actions">
+                <button class="btn btn-primary" id="btnUpdateNow" style="display:none">
+                  立即更新并重启
+                </button>
+                <button class="btn btn-ghost" id="btnUpdateCancel" style="display:none">
+                  以后再说
+                </button>
+              </div>
+              <div class="field-tip" style="margin-top:8px">
+                点「立即更新」后：软件会先自己关闭 → 一个**更新窗口**接着跑完剩下的事
+                （这个窗口不会跟着关）→ 跑完会弹窗问你「现在打开软件吗？」。
+                你的账号、登录态、API Key、素材、链接库都会保留。
+              </div>
+            </div>
+
+            <!-- 上次更新没成功时的提醒 -->
+            <div class="upd-fail" id="updFail" style="display:none">
+              <b>⚠ 上次更新没有生效</b>
+              <div id="updFailText" class="upd-fail-text"></div>
+              <div style="margin-top:8px">
+                <button class="btn btn-primary btn-sm" id="btnRetryUpdate" type="button">重新更新一次</button>
+                <span class="field-tip" id="retryUpdateHint"></span>
+              </div>
+            </div>
+            <div class="two-col">
+              <div class="field">
+                <label>回滚点（更新时自动创建）</label>
+                <select id="rollbackList"><option value="">（还没有回滚点）</option></select>
+              </div>
+              <div class="field">
+                <label>&nbsp;</label>
+                <button class="btn btn-ghost" id="btnRollback">回滚到上一版</button>
+              </div>
+            </div>
+            <div class="two-col">
+              <div class="field">
+                <label>出问题了？</label>
+                <button class="btn btn-ghost" id="btnDiag">📦 导出诊断包</button>
+              </div>
+              <div class="field">
+                <label>&nbsp;</label>
+                <span class="field-tip" id="diagResult">
+                  打包日志 + 页面截图 + DOM 快照 + 脱敏配置，直接发给维护者
+                </span>
+              </div>
+            </div>
+            <div class="field-tip" id="updateResult">
+              更新只会替换程序文件，<strong>账号 / 登录态 / API Key / 素材 / 链接库都会保留</strong>，不用重新录入。<br>
+              也可以直接对智能体说「<strong>检查更新</strong>」。
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>关于</h2></div>
+          <div class="settings-body">
+            <div class="kv"><span>数据目录</span><code id="kvData">—</code></div>
+            <div class="kv"><span>账号资料</span><code id="kvProfile">—</code></div>
+            <div class="kv"><span>素材目录</span><code id="kvUpload">—</code></div>
+            <div class="field-tip" style="margin-top:12px">
+              备份 = 直接拷贝整个 <code>data/</code> 目录。删除账号后登录资料会在 <code>data/trash/</code> 保留 7 天。
+            </div>
+            <div class="actions" style="border-top:none;margin-top:14px">
+              <button class="btn btn-ghost" id="btnClearChat">清空聊天记录</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  
+
+    <!-- ==================== 仿品 ==================== -->
+    <section class="view" id="viewFangpin" hidden>
+      <div class="fp-wrap">
+        <div class="fp-head">
+          <h2>🎯 仿品</h2>
+          <div class="fp-tip">
+            每组选 4 种账号 + 目标抖音号 + 作品个数。<br>
+            程序会用抖音号去搜这个号、进他主页、打开作品，
+            抓出作品里的购物车商品链接，再走「一键发布」的生成 + 发布流程。
+          </div>
+        </div>
+
+        <div id="fpGroups"></div>
+
+        <div class="fp-foot">
+          <button type="button" class="btn" id="fpAddGroup">+ 新增一组</button>
+          <div style="flex:1"></div>
+          <button type="button" class="btn" id="fpCancel">取消</button>
+          <label class="pipe-opt-chk" style="margin-right:10px"><input type="checkbox" id="fpReviewMode" checked> 人工审核（做完先存审核台）</label>
+            <button type="button" class="btn btn-go" id="fpStart">开始仿品</button>
+        </div>
+
+        <div class="fp-targets">
+          <div class="fp-targets-h">
+            <b>目标抖音号库</b>
+            <span class="fp-targets-tip">点一下卡片 → 填到上面的「目标抖音号」框里</span>
+            <div style="flex:1"></div>
+            <input id="fpTgtInput" class="fp-tgt-input" placeholder="输入抖音号，如 1699187155">
+            <button type="button" class="btn" id="fpTgtAdd">+ 添加</button>
+          </div>
+          <div id="fpTargets" class="fp-targets-grid">
+            <div class="fp-empty">还没有记录的目标抖音号</div>
+          </div>
+        </div>
+
+        <div class="fp-blocked" id="fpBlockedBox">
+          <div class="fp-blocked-h">
+            <b>🚫 不可发布名单</b>
+            <span class="fp-blocked-tip">
+              平台判过「推广状态已关闭 / 未搜索到商品」的商品，所有发布号都会跳过
+            </span>
+            <div style="flex:1"></div>
+            <button type="button" class="btn" id="fpBlockedReload">刷新</button>
+          </div>
+          <div id="fpBlockedGrid" class="fp-blocked-grid">
+            <div class="fp-empty">名单是空的</div>
+          </div>
+        </div>
+
+        <div class="fp-logbox">
+          <div class="fp-loghead">运行日志</div>
+          <pre id="fpLog" class="fp-log">还没有运行过</pre>
+        </div>
+      </div>
+    </section>
+    <!-- ==================== 选品车（2026-10-28 新功能） ==================== -->
+    <section class="view" id="viewPickcart" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>🛒 选品车</h2>
+          <span class="muted" id="pcHint">所有分组共用一个「大百应号」去选品车抓商品</span>
+        </div>
+        <div class="settings-body">
+          <div class="pc-toprow">
+            <label class="pc-lb">大百应号</label>
+            <select id="pcBuyin" class="pc-sel"></select>
+            <button class="btn btn-ghost btn-sm" id="pcAddBuyin" type="button">＋ 添加百应号</button>
+            <label class="pc-lb">抓几个</label>
+            <input type="text" id="pcLimit" class="pc-num" value="10" inputmode="numeric" maxlength="2">
+            <button class="btn btn-primary" id="pcScrape" type="button">🛒 抓取选品车商品</button>
+          </div>
+
+          <div class="pc-batches" id="pcBatches"></div>
+
+          <div class="pc-grid" id="pcGrid"></div>
+
+          <!-- ★ 目标抖音号：挪到商品卡片下方（2026-11-04） -->
+          
+            <div class="pc-tcards" id="pcTargetList"></div>
+
+          <div class="pc-row pc-targets">
+              <label class="pc-lb">目标抖音号</label>
+              <input id="pcTargetInput" class="pc-inp" placeholder="输入抖音号，如 1699187155">
+              <button class="btn btn-ghost btn-sm" id="pcTargetAdd" type="button">＋ 加入</button>
+              <span class="pc-hint">点下面的卡片 → 填到上面的输入框</span>
+            </div>
+
+          <div class="pc-groups-head">
+            <b>发布分组</b>
+            <span class="muted">每组：豆包号 + 发布号 + 数量（商品按顺序从上往下分）</span>
+            <button class="btn btn-ghost btn-sm" id="pcAddGroup" type="button">＋ 添加分组</button>
+          </div>
+          <div id="pcGroups"></div>
+
+          
+
+      <div class="pc-row pc-actions"><label class="pc-chk"><input type="checkbox" id="pcSchedule"> 排程（9:00 起，每小时 1 条，18:30 没发完就停）</label><label class="pc-chk"><input type="checkbox" id="pcAltCart"> 带车/不带车穿插（勾了=交替带车；不勾=全部带购物车）</label><label class="pc-chk"><input type="checkbox" id="pcSerial1"> 串行①：一个分组发完再下一个（单窗口）</label><label class="pc-chk"><input type="checkbox" id="pcSerial2"> 串行②：各组作品轮转发（单窗口）</label><label class="pc-chk"><input type="checkbox" id="pcReviewMode" checked> 人工审核（做完先不发布，进审核台）</label>
+            <label class="pc-chk"><input type="checkbox" id="pcGapOn"> 发布间隔</label><input id="pcGapMin" class="pc-num" value="10" inputmode="numeric" maxlength="2"><span class="pc-hint">分钟（10~60）</span><button class="btn btn-primary" id="pcRun" type="button">🚀 开始发布</button></div>
+          </div>
+
+          <div class="pc-logs-wrap">
+            <div class="pc-logs-head">选品车日志</div>
+            <div id="pcLogs" class="pc-logs"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+<section class="view" id="viewReviews">
+    <div class="card">
+      <div class="pc-head">
+        <b>审核台</b>
+        <span class="muted">AI 做完的视频都在这里；点「发布」才打开创作者中心（可定时）</span>
+        <label class="pc-chk" style="margin-left:auto;display:flex;align-items:center;gap:6px"
+               title="勾选后：控制台发布成功 → 自动删除审核台这条记录和视频文件；发布失败会给出原因">
+          <input type="checkbox" id="rvDeleteAfter">
+          <span>发布成功后删除该视频与文件</span>
+        </label>
+        <button class="btn btn-ghost btn-sm" id="rvRefresh" type="button">↻ 刷新</button>
+      </div>
+      <div id="rvList" class="rv-grid"></div>
+      <div id="rvEmpty" class="muted" style="padding:16px">审核台还是空的 —— 选品车勾上「人工审核」跑一单就会出现在这里</div>
+    </div>
+  </section>
+<!-- ==================== 工作台（2026-11-17 新功能） ==================== -->
+    <section class="view view-workbench" id="viewWorkbench" hidden>
+      <div class="wb-wrap">
+
+        <!-- 左列：只看发布账号 -->
+        <aside class="wb-side">
+          <div class="wb-side-head">
+            <b>发布账号</b>
+            <span class="wb-side-count" id="wbAccCount">0</span>
+          </div>
+          <div class="wb-side-tools">
+            <label class="wb-chk"><input type="checkbox" id="wbAccAll"><span>全选</span></label>
+            <button class="btn btn-ghost btn-xs" id="wbAccRefresh" type="button" title="刷新账号">↻ 刷新</button>
+          </div>
+          <div class="wb-acc-list" id="wbAccList"></div>
+          <div class="wb-side-foot">
+            <button class="btn btn-primary wb-start" id="wbStart" type="button" disabled>▶ 开始工作</button>
+            <div class="wb-side-tip" id="wbStartTip">先在左边勾选发布账号</div>
+          </div>
+        </aside>
+
+        <!-- 右侧：当前账号的独立工作页 -->
+        <div class="wb-main">
+          <div class="wb-main-head">
+            <div class="wb-cur">
+              <img id="wbCurAvatar" alt="" src="">
+              <div class="wb-cur-txt">
+                <b id="wbCurName">选一个发布账号</b>
+                <span id="wbCurHint">左边点一下账号，这里就是它独立的工作页</span>
+              </div>
+            </div>
+            <div class="wb-main-acts">
+              <span class="wb-running" id="wbRunning"></span>
+              <button class="btn btn-ghost btn-sm" id="wbLogBtn" type="button"
+                      title="看工作台每个任务的实时日志">📜 任务日志</button>
+              <button class="btn btn-ghost btn-sm" id="wbSettings" type="button">⚙ 工作台设置</button>
+            </div>
+          </div>
+
+          <div class="wb-scroll" id="wbScroll">
+
+            <!-- ① 选品区：每个账号各一份界面，池子公用 -->
+            <section class="wb-block">
+              <div class="wb-block-head">
+                <b>① 选品池子</b>
+                <span class="wb-muted" id="wbPickHint">池子是公用的：谁抓的都在这，点一个池子就用它工作</span>
+              </div>
+              <div class="wb-tabs" id="wbPickTabs">
+                <button type="button" class="wb-tab on" data-mode="api">🔍 自动抓取</button>
+                <button type="button" class="wb-tab" data-mode="cart">🛒 选品车抓取</button>
+              </div>
+
+              <!-- 百应号两种抓法共用：放在外面，自动抓取时也看得见、改得了 -->
+              <div class="wb-pickrow">
+                <label class="wb-fld">百应号（两种抓取共用）
+                  <select id="wbBuyinSel"></select>
+                </label>
+                <span class="wb-muted">自动抓取 / 选品车都用这个号；要选一个已登录的</span>
+              </div>
+
+              <div class="wb-pickform" id="wbPickApi">
+                <label class="wb-fld wb-fld-kw">关键词
+                  <input type="text" id="wbKw" placeholder="比如：女童秋装 加厚">
+                </label>
+                <label class="wb-fld">售价（元）
+                  <span class="wb-range">
+                    <input type="text" id="wbPriceMin" inputmode="decimal" placeholder="最低">
+                    <i>~</i>
+                    <input type="text" id="wbPriceMax" inputmode="decimal" placeholder="最高">
+                  </span>
+                </label>
+                <label class="wb-fld">月销 ≥（件）
+                  <input type="text" id="wbSalesMin" inputmode="numeric" placeholder="不限">
+                </label>
+                <label class="wb-fld">个数
+                  <input type="text" id="wbPickN" inputmode="numeric" value="20">
+                </label>
+                <button class="btn btn-primary btn-sm" id="wbPickGo" type="button">开始抓取</button>
+                <button class="btn btn-ghost btn-xs" id="wbPickClear" type="button"
+                        title="把售价和月销清空（条件太窄会一个都筛不出来）">清空价格/月销</button>
+                <button class="btn btn-ghost btn-sm" id="wbProbe" type="button"
+                        title="诊断用：记录一次百应商品列表接口的请求参数（自动抓取已经不需要它）">🔧 采集接口（诊断）</button>
+              </div>
+
+              <div class="wb-pickform hidden" id="wbPickCart">
+                <label class="wb-fld">个数
+                  <input type="text" id="wbCartN" inputmode="numeric" value="10">
+                </label>
+                <button class="btn btn-primary btn-sm" id="wbCartGo" type="button">抓取到池子</button>
+                <span class="wb-muted">选品车抓取较慢（逐个商品开详情页），10 个约 1~2 分钟</span>
+              </div>
+
+              <div class="wb-err-line hidden" id="wbPickError"></div>
+
+              <div class="wb-pools" id="wbPools"></div>
+
+              <div class="wb-prod-bar">
+                <label class="wb-chk"><input type="checkbox" id="wbProdAll"><span>全选</span></label>
+                <button class="btn btn-ghost btn-xs" id="wbProdInvert" type="button">反选</button>
+                <span class="wb-muted" id="wbProdSel">已选 0 / 0</span>
+                <label class="wb-chk" title="全局：所有账号共用一份勾选；每个账号一份：各勾各的">
+                  <input type="checkbox" id="wbScopeAcc"><span>每个账号各一份勾选</span>
+                </label>
+                <button class="btn btn-ghost btn-xs" id="wbPoolRename" type="button">✎ 重命名池子</button>
+                <button class="btn btn-ghost btn-xs" id="wbPoolRefresh" type="button"
+                        title="重新拉一次池子列表（抓取完成后没看到新池子就点它）">↻ 刷新池子</button>
+              </div>
+              <div class="wb-prod-grid" id="wbProdGrid"></div>
+            </section>
+
+            <!-- ② 固定预设卡片 -->
+            <section class="wb-block">
+              <div class="wb-block-head">
+                <b>② 固定预设</b>
+                <span class="wb-muted">预设是全局的，这个账号引用它；豆包号 / 抖音号在运行时随机分配</span>
+                <span class="wb-block-btns">
+                  <button class="btn btn-ghost btn-sm" id="wbPresetRef" type="button">＋ 引用已有预设</button>
+                  <button class="btn btn-primary btn-sm" id="wbPresetNew" type="button">＋ 新建预设</button>
+                </span>
+              </div>
+              <div class="wb-preset-grid" id="wbPresetGrid"></div>
+            </section>
+
+            <!-- ③ 审核台：只显示这个发布账号的 -->
+            <section class="wb-block">
+              <div class="wb-block-head">
+                <b>③ 审核台</b>
+                <span class="wb-muted" id="wbRvHint">这个账号的产物只在这里（豆包做完自动送过来）</span>
+                <label class="wb-chk" title="勾了之后：发布成功 → 自动删掉这条记录和视频文件">
+                  <input type="checkbox" id="wbRvDeleteAfter"><span>发布成功后删除</span>
+                </label>
+                <button class="btn btn-ghost btn-xs" id="wbRvRefresh" type="button">↻ 刷新</button>
+              </div>
+              <div class="wb-rv-bar hidden" id="wbRvBar">
+                <span>已选 <b id="wbRvN">0</b> 个</span>
+                <button class="btn btn-primary btn-sm" id="wbRvPublishSel" type="button">📤 批量发布</button>
+                <button class="btn btn-ghost btn-sm" id="wbRvDeleteSel" type="button">🗑 批量删除</button>
+                <button class="btn btn-ghost btn-sm" id="wbRvClearSel" type="button">取消</button>
+              </div>
+              <div class="wb-rv-grid" id="wbRvGrid"></div>
+              <div class="wb-empty hidden" id="wbRvEmpty">这个账号的审核台还是空的 —— 跑一次「开始工作」就会出现</div>
+            </section>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- 工作台任务日志（右下角抽屉） -->
+      <div class="wb-logbox hidden" id="wbLogBox">
+        <div class="wb-logbox-head">
+          <b>工作台任务日志</b>
+          <span class="wb-muted" id="wbLogSummary"></span>
+          <span class="wb-logbox-acts">
+            <button class="btn btn-ghost btn-xs" id="wbLogRefresh" type="button">↻ 刷新</button>
+            <button class="btn btn-ghost btn-xs" id="wbLogClose" type="button">✕</button>
+          </span>
+        </div>
+        <div class="wb-logbox-body" id="wbLogList"></div>
+      </div>
+    </section>
+
+    <!-- 工作台：预设编辑弹窗 -->
+    <div class="wb-modal hidden" id="wbPresetModal">
+      <div class="wb-modal-box">
+        <div class="wb-modal-head">
+          <b id="wbPresetTitle">新建预设</b>
+          <button class="wb-modal-x" id="wbPresetX" type="button">✕</button>
+        </div>
+        <div class="wb-modal-body">
+          <div class="wb-form-grid">
+            <label class="wb-fld wb-span2">预设名称（必填）
+              <input type="text" id="wbPName" maxlength="40" placeholder="例如：女装-口播模板A">
+            </label>
+            <label class="wb-fld wb-span2">目标抖音号（取音频用）
+              <span class="wb-row">
+                <input type="text" id="wbPTarget" placeholder="对方抖音号，例如 1699187155">
+                <select id="wbPTargetPick"><option value="">（从记录里选）</option></select>
+              </span>
+            </label>
+            <label class="wb-fld">简介文案库
+              <select id="wbPCaptionLib"></select>
+            </label>
+            <label class="wb-fld">标签库
+              <select id="wbPTagLib"></select>
+            </label>
+            <label class="wb-fld">这个预设做几个商品
+              <input type="text" id="wbPCount" inputmode="numeric" value="1">
+            </label>
+            <label class="wb-fld wb-span2">给豆包的提示词
+              <textarea id="wbPPrompt" rows="5" placeholder="例如：展示商品细节，自然微动作，5秒，竖版9:16"></textarea>
+            </label>
+          </div>
+
+          <details class="wb-adv">
+            <summary>高级设置（和选品车分组卡片一致）</summary>
+            <div class="wb-form-grid">
+              <div class="wb-fld wb-span2 wb-checks">
+                <label class="wb-chk"><input type="checkbox" id="wbPCart" checked><span>带购物车</span></label>
+                <label class="wb-chk"><input type="checkbox" id="wbPOpt" checked><span>通过 FFmpeg 优化（音频/时长）</span></label>
+                <label class="wb-chk"><input type="checkbox" id="wbPCrop"><span>✂ 裁剪去水印</span></label>
+                <label class="wb-chk"><input type="checkbox" id="wbPDeclare"><span>内容由 AI 生成（自主声明）</span></label>
+              </div>
+              <label class="wb-fld wb-span2">抖音音频链接（留空 = 用目标号作品的音频）
+                <input type="text" id="wbPOptLink" placeholder="https://...">
+              </label>
+              <label class="wb-fld wb-span2">口播文案（没勾 FFmpeg 取音频时，用它合成语音）
+                <span class="wb-row">
+                  <input type="text" id="wbPTts" placeholder="留空 = 不用口播">
+                  <label class="wb-chk"><input type="checkbox" id="wbPKeep"><span>保留豆包原声</span></label>
+                </span>
+                <span class="wb-muted">需要先在「⚙ 设置 → 语音合成」配置 Key；不配会自动退回豆包原声</span>
+              </label>
+              <div class="wb-fld wb-span2 wb-checks">
+                <label class="wb-chk"><input type="checkbox" id="wbPGenFirst"><span>视频生成（先点「视频生成」再上传）</span></label>
+                <label class="wb-chk"><input type="checkbox" id="wbPUseDur" checked><span>指定成品时长</span></label>
+                <input type="text" id="wbPDur" class="wb-num" inputmode="numeric" value="8">
+                <span class="wb-muted">秒</span>
+                <label class="wb-chk"><input type="checkbox" id="wbPExtraShots"><span>额外到百应再截 2 张图</span></label>
+                <label class="wb-chk"><input type="checkbox" id="wbPExtraAll"><span>截取该商品全部图片</span></label>
+              </div>
+              <div class="wb-fld wb-span2 wb-uploads">
+                <span>参考图 / 模板：</span>
+                <button class="btn btn-ghost btn-xs" id="wbPFace" type="button">选择脸的图</button>
+                <button class="btn btn-ghost btn-xs" id="wbPBg" type="button">选择背景图</button>
+                <button class="btn btn-ghost btn-xs" id="wbPTpl" type="button">选择模板视频</button>
+                <button class="btn btn-ghost btn-xs" id="wbPTplClear" type="button">清除模板</button>
+                <span class="wb-muted" id="wbPUploadTip">没选就是不用</span>
+              </div>
+              <label class="wb-fld">模板区域（可选）
+                <input type="text" id="wbPTplHole" placeholder="自动识别；可填 x,y,w,h">
+              </label>
+              <label class="wb-fld">成品时长
+                <select id="wbPTplDur">
+                  <option value="video">以豆包成片为准</option>
+                  <option value="template">以模板时长为准</option>
+                </select>
+              </label>
+            </div>
+          </details>
+          <div class="wb-modal-err" id="wbPresetErr"></div>
+        </div>
+        <div class="wb-modal-foot">
+          <button class="btn btn-ghost wb-mr" id="wbPresetDel" type="button">🗑 删除预设（全局）</button>
+          <button class="btn btn-ghost" id="wbPresetCancel" type="button">取消</button>
+          <button class="btn btn-primary" id="wbPresetSave" type="button">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 工作台：引用已有预设 -->
+    <div class="wb-modal hidden" id="wbRefModal">
+      <div class="wb-modal-box wb-modal-sm">
+        <div class="wb-modal-head">
+          <b>引用已有预设</b>
+          <button class="wb-modal-x" id="wbRefX" type="button">✕</button>
+        </div>
+        <div class="wb-modal-body">
+          <div class="wb-ref-list" id="wbRefList"></div>
+        </div>
+        <div class="wb-modal-foot">
+          <button class="btn btn-ghost" id="wbRefCancel" type="button">取消</button>
+          <button class="btn btn-primary" id="wbRefSave" type="button">保存引用</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 工作台：设置 -->
+    <div class="wb-modal hidden" id="wbSetModal">
+      <div class="wb-modal-box wb-modal-sm">
+        <div class="wb-modal-head">
+          <b>工作台设置</b>
+          <button class="wb-modal-x" id="wbSetX" type="button">✕</button>
+        </div>
+        <div class="wb-modal-body">
+          <div class="wb-form-grid">
+            <label class="wb-fld wb-span2">工作台任务的并发上限
+              <input type="text" id="wbSetConc" inputmode="numeric" value="0">
+              <span class="wb-muted">0 = 不额外限制（沿用全局浏览器闸，目前 8）；填 2~3 更稳</span>
+            </label>
+            <label class="wb-fld wb-span2">预设卡片默认勾选
+              <select id="wbSetRunAll">
+                <option value="1">进入账号时默认勾选全部预设</option>
+                <option value="0">进入账号时只勾第一个预设</option>
+              </select>
+              <span class="wb-muted">「开始工作」只跑卡片上打勾的预设（勾几个跑几个）</span>
+            </label>
+            <label class="wb-fld wb-span2">商品勾选粒度
+              <select id="wbSetScope">
+                <option value="global">全局一份（所有账号共用）</option>
+                <option value="account">每个账号各一份</option>
+              </select>
+            </label>
+            <label class="wb-fld wb-span2">公用大百应号（选品车 / 额外截图用）
+              <select id="wbSetBuyin"></select>
+            </label>
+          </div>
+        </div>
+        <div class="wb-modal-foot">
+          <button class="btn btn-ghost" id="wbSetCancel" type="button">取消</button>
+          <button class="btn btn-primary" id="wbSetSave" type="button">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 工作台：开始工作 · 预检 -->
+    <div class="wb-modal hidden" id="wbPreflightModal">
+      <div class="wb-modal-box">
+        <div class="wb-modal-head">
+          <b>开始工作 · 预检</b>
+          <button class="wb-modal-x" id="wbPfX" type="button">✕</button>
+        </div>
+        <div class="wb-modal-body">
+          <div class="wb-pf-summary" id="wbPfSummary"></div>
+          <div class="wb-pf-err hidden" id="wbPfErr"></div>
+          <div class="wb-pf-list" id="wbPfList"></div>
+          <div class="wb-pf-warn hidden" id="wbPfWarn"></div>
+        </div>
+        <div class="wb-modal-foot">
+          <button class="btn btn-ghost" id="wbPfCancel" type="button">取消</button>
+          <button class="btn btn-primary" id="wbPfGo" type="button">开始</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 工作台：批量操作结果 -->
+    <div class="wb-modal hidden" id="wbBatchModal">
+      <div class="wb-modal-box wb-modal-sm">
+        <div class="wb-modal-head">
+          <b id="wbBatchTitle">批量操作结果</b>
+          <button class="wb-modal-x" id="wbBatchX" type="button">✕</button>
+        </div>
+        <div class="wb-modal-body">
+          <div class="wb-batch-list" id="wbBatchList"></div>
+        </div>
+        <div class="wb-modal-foot">
+          <button class="btn btn-primary" id="wbBatchOk" type="button">知道了</button>
+        </div>
+      </div>
+    </div>
+
+</main>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<!-- 选品卡片点出来的小菜单（复制链接 / 一键运行 / 只截图） -->
+<div class="pick-menu hidden" id="pickMenu"></div>
+
+<!-- ==========================================================================
+     标签库弹窗（「🎲 随机选 5 个」就是从这里面挑词）
+     ========================================================================== -->
+<div class="tagpool-mask hidden" id="tagPoolModal">
+  <div class="tagpool-card" role="dialog" aria-label="标签库">
+    <div class="tagpool-head">
+      <b>标签库</b>
+      <button class="tagpool-x" id="btnTagPoolClose" title="关闭">✕</button>
+    </div>
+    <div class="tagpool-desc">🎲「随机选 5 个」就是从这里面挑的</div>
+
+    <div class="tagpool-add">
+      <input type="text" id="tagPoolInput"
+             placeholder="输入标签，多个可用逗号或换行分隔，如：女装,秋装">
+      <button class="btn btn-primary btn-sm" id="btnTagPoolAdd">添加</button>
+    </div>
+
+    <!-- 批量录入：从别处复制一大段标签直接贴进来 -->
+    <div class="tagpool-bulk">
+      <button class="tagpool-bulk-toggle" id="btnTagPoolBulkToggle" type="button">
+        📋 批量录入（一次贴一堆）
+      </button>
+      <div class="tagpool-bulk-body hidden" id="tagPoolBulkBody">
+        <textarea id="tagPoolBulkText" rows="5"
+                  placeholder="把标签整段贴进来，一行一个或者用逗号隔开都行，例如：&#10;女装&#10;秋装, 童装&#10;- 亲子装&#10;1. 宝妈必备&#10;外套；裤子、裙子"></textarea>
+        <div class="tagpool-bulk-foot">
+          <span class="tagpool-bulk-tip">
+            换行、逗号、顿号、分号、竖线都认；会自动去掉「- 」「1. 」这类前缀；
+            超过 20 字的不当标签
+          </span>
+          <button class="btn btn-primary btn-sm" id="btnTagPoolBulkAdd">
+            全部加进去
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tagpool-list" id="tagPoolList"></div>
+    <div class="tagpool-empty hidden" id="tagPoolEmpty">标签库是空的，加几个词吧</div>
+
+    <div class="tagpool-foot">
+      <span class="tagpool-count" id="tagPoolCount"></span>
+      <span class="tagpool-foot-btns">
+        <button class="btn btn-ghost btn-sm" id="btnTagPoolReset">恢复默认</button>
+        <button class="btn btn-primary btn-sm" id="btnTagPoolDone">完成</button>
+      </span>
+    </div>
+  </div>
+</div>
+
+<script src="/static/music.js?v=10700000"></script>
+<script src="/static/app.js?v=10700000"></script>
+<script src="/static/ui.js?v=10700000"></script>
+<script src="/static/aicopy.js?v=10700000"></script>
+<script src="/static/picks.js?v=10700000"></script>
+<script src="/static/pipeline.js?v=10700000"></script>
+<script src="/static/update.js?v=10700000"></script>
+  <script src="/static/fangpin.js?v=10700000"></script>
+  <script src="/static/accounts.js?v=10700000"></script>
+<script src="/static/consolecards.js?v=10700000"></script>
+<script src="/static/groupcards.js?v=10700000"></script>
+<script src="/static/pickcart.js?v=10700000"></script>
+  <script src="/static/review.js?v=10700000"></script>
+  <script src="/static/qcpage.js?v=10700000"></script>
+  <!-- ★ 2026-11-17：工作台（最后加载：要包在其它页面的 switchView 外面） -->
+  <script src="/static/workbench.js?v=10700000"></script>
+</script>
+<style id="ttsInlineCss">
+#ttsInline{max-width:760px;margin:16px auto 0;background:var(--panel,#151a24);
+  border:1px solid var(--line,rgba(255,255,255,.14));border-radius:14px;padding:16px 20px;
+  display:block}
+#ttsInline .panel-head{padding:0 0 10px;border:0}
+#ttsInline .panel-head h2{font-size:15px;margin:0}
+#ttsInline .settings-body{display:block}
+#ttsInline .tts-tip{font-size:12px;color:var(--text-dim);margin:6px 0 12px;line-height:1.5}
+</style>
+<script id="ttsInlineFix">(function(){
+  function mount(){
+    var v=document.getElementById('viewSettings'), pnl=document.getElementById('ttsPanel');
+    if(!v||!pnl) return;
+    var box=document.getElementById('ttsInline');
+    if(!box){
+      box=document.createElement('div'); box.id='ttsInline';
+      var tip=document.createElement('div'); tip.className='tts-tip';
+      tip.textContent='选品车分组里没选抖音号、但填了「口播文案」时，用这段文案合成语音，再和豆包视频合成（失败自动退回豆包原声）。';
+      box.appendChild(tip);
+      v.insertBefore(box, v.firstChild);
+    }
+    if(pnl.parentElement!==box){
+      pnl.removeAttribute('data-fold-key'); pnl.removeAttribute('hidden');
+      pnl.hidden=false; pnl.classList.remove('folded');
+      pnl.style.cssText='display:block!important;border:0;background:none;padding:0;margin:0';
+      box.appendChild(pnl);
+    }
+    try { if(window.buildTtsPanel) window.buildTtsPanel();
+          if(window.bindTtsMaterials) window.bindTtsMaterials(); } catch(e) {}
+  }
+  document.addEventListener('DOMContentLoaded',mount);
+  setInterval(mount,1200);
+})();</script>
+</body>
+</html>
+  
+

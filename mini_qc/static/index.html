@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小千川投放助手</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">💰</span>
+    <div>
+      <b>小千川投放助手</b>
+      <span class="ver" id="ver">v—</span>
+    </div>
+  </div>
+  <div class="top-right">
+    <button class="btn btn-ghost btn-sm" id="btnUpdate">检查更新</button>
+    <button class="btn btn-ghost btn-sm" id="btnRefresh">↻ 刷新</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 账号 -->
+  <section class="card">
+    <div class="card-head">
+      <h2>① 千川号</h2>
+      <span class="muted" id="accCount">0 个</span>
+      <button class="btn btn-primary btn-sm" id="btnAdd">＋ 添加千川号</button>
+    </div>
+    <div class="acc-list" id="accList"></div>
+    <div class="tip">添加后会在弹出的千川页面扫码；登录态持久保存，下次不用再登。</div>
+  </section>
+
+  <!-- 投放 -->
+  <section class="card">
+    <div class="card-head"><h2>② 投放设置</h2></div>
+    <div class="form">
+      <label>千川号
+        <select id="selAcc"></select>
+      </label>
+      <label>净成交 ROI
+        <input type="number" id="roi" value="99" min="0" step="0.1">
+      </label>
+      <label>日预算（元）
+        <input type="number" id="budget" value="300" min="0" step="10">
+      </label>
+      <label>投放几个作品
+        <input type="number" id="works" value="1" min="1" max="50" step="1">
+      </label>
+    </div>
+    <div class="tip">
+      固定规则：勾第 1 个商品、第 1 个视频、计划名=商品名；
+      每个作品投放成功后**不关窗口**，回主页刷新后继续下一个；
+      已投放过的商品平台不会重复可选。
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary btn-lg" id="btnRun">🚀 开始投放</button>
+      <button class="btn btn-danger btn-sm" id="btnStop">■ 停止</button>
+      <span class="muted" id="runState">空闲</span>
+    </div>
+  </section>
+
+  <!-- 日志 -->
+  <section class="card">
+    <div class="card-head"><h2>③ 任务与日志</h2><span class="muted" id="logHint"></span></div>
+    <div class="logs" id="logs"></div>
+  </section>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
